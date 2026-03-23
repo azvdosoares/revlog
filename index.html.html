@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>Avaliação – Fundamentos de Processos Administrativos</title>
+
+<style>
+body {
+    font-family: Arial, sans-serif;
+    background: #0f172a;
+    color: #e5e7eb;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+    margin: 0;
+    user-select: none;
+}
+
+.container {
+    background: #020617;
+    padding: 30px;
+    border-radius: 12px;
+    width: 90%;
+    max-width: 900px;
+    box-shadow: 0 0 25px rgba(0,0,0,0.6);
+}
+
+h2 { color: #38bdf8; }
+
+.question { font-size: 18px; margin-bottom: 20px; }
+
+button {
+    margin-top: 20px;
+    padding: 12px 25px;
+    background: #38bdf8;
+    border: none;
+    border-radius: 8px;
+    font-size: 16px;
+    cursor: pointer;
+}
+button:hover { background: #0ea5e9; }
+
+.footer {
+    position: fixed;
+    bottom: 0;
+    width: 100%;
+    text-align: center;
+    font-size: 12px;
+    background: #020617;
+    padding: 6px;
+    border-top: 1px solid #1e293b;
+}
+
+.hamburger {
+    position: fixed;
+    font-size: 30px;
+    animation: fly 1.5s linear forwards;
+}
+
+@keyframes fly {
+    from { bottom: -40px; opacity: 1; transform: translateX(0); }
+    to { bottom: 110%; opacity: 0; transform: translateX(200px); }
+}
+
+input { width: 100%; padding: 10px; margin-bottom: 15px; border-radius: 6px; border: none; }
+</style>
+</head>
+
+<body oncontextmenu="return false">
+
+<div class="container" id="inicio">
+    <h2>Identificação do Aluno</h2>
+    <input type="text" id="nome" placeholder="Nome do aluno">
+    <input type="text" id="matricula" placeholder="Matrícula">
+    <button onclick="iniciar()">Iniciar Avaliação</button>
+</div>
+
+<div class="container" id="avaliacao" style="display:none;">
+    <h2>Questão <span id="num">1</span></h2>
+    <div class="question" id="question"></div>
+    <p><strong>Tempo restante:</strong> <span id="timer">120</span> segundos</p>
+    <p><strong>ID do Aluno:</strong> <span id="alunoID"></span></p>
+    <button onclick="proxima()">Próximo</button>
+</div>
+
+<div class="container" id="final" style="display:none;"></div>
+
+<div class="footer">
+    DIREITOS RESERVADOS A JÉFFERSON AZEVEDO® — UMA MARCA AZSOS™ ENGENHARIA
+</div>
+
+<script>
+// 🔒 Bloqueios básicos
+document.addEventListener("keydown", e => {
+    if (e.ctrlKey || e.keyCode === 123) e.preventDefault();
+});
+
+// 🍔 Questões
+let questoes = [
+"Defina o que é logística dentro de um processo produtivo?",
+"O que são processos dentro dos fundamentos da logística?",
+"Quais são os componentes básicos de um processo logístico?",
+"O que significa entrada (input) em um processo logístico?",
+"Cite três exemplos de entradas em um processo produtivo?",
+"O que é matéria-prima dentro da logística?",
+"Qual a importância das informações como entrada no processo logístico?",
+"O que significa processamento dentro da logística?",
+"Qual é o objetivo da etapa de processamento?",
+"O que são saídas (outputs) em um processo logístico?",
+"Cite exemplos de outputs dentro de um sistema logístico?",
+"Qual a diferença entre inputs e outputs?",
+"O que são processos tangíveis na logística?",
+"Cite um exemplo de processo tangível?",
+"O que são processos intangíveis na logística?",
+"Cite um exemplo de processo intangível?",
+"O que é logística fragmentada?",
+"Quais são as características da logística fragmentada?",
+"O que é logística integrada?",
+"Qual a vantagem da logística integrada?",
+"Explique o conceito de Lead Time?",
+"Quais são os componentes do Lead Time?",
+"Qual a importância do Lead Time na logística?",
+"Como o Lead Time influencia na entrega de produtos?",
+"O que é o sistema Kanban?",
+"Qual é o objetivo do Kanban?",
+"Quantos níveis de abastecimento existem no Kanban?",
+"O que representa o estoque mínimo no Kanban?",
+"O que representa o estoque médio no Kanban?",
+"O que representa o estoque máximo no Kanban?",
+"Qual a importância do controle visual no Kanban?",
+"O que é Set up na logística?",
+"Qual é a função do Set up?",
+"Cite exemplos de Set up em uma empresa?",
+"Por que o Set up reduz erros no processo?",
+"Como o Set up contribui para a produtividade?",
+"O que significa MUDA na logística?",
+"Quantos tipos de MUDA existem?",
+"O que é desperdício de transporte?",
+"O que é desperdício de inventário?",
+"O que é desperdício de movimentação?",
+"O que é desperdício de espera?",
+"O que é superprodução?",
+"O que são defeitos no processo produtivo?",
+"O que é processamento excessivo?",
+"O que significa talento não utilizado?",
+"O que são modais de transporte?",
+"Quais são os principais modais de transporte?",
+"Qual a importância dos modais na logística?",
+"O que é transporte rodoviário?",
+"O que é transporte ferroviário?",
+"O que é transporte aéreo?",
+"O que é transporte marítimo?",
+"O que é transporte dutoviário?",
+"Qual a diferença entre logística direta e logística reversa?",
+"O que é logística direta?",
+"O que é logística reversa?",
+"Qual a importância da logística reversa para o meio ambiente?",
+"Como a logística influencia o setor de compras?",
+"Qual a relação entre compras e logística?",
+"Por que a logística é importante para a cadeia de suprimentos?"
+];
+
+// 🔧 Variáveis
+let index = 0;
+let sorteadas = [];
+let timer;
+let tempo = 120;
+let logs = [];
+let alunoID = "";
+
+// 🔁 Embaralhar
+function shuffle(arr) { return arr.sort(() => Math.random() - 0.5); }
+
+// ▶️ Início
+function iniciar() {
+    if (!nome.value || !matricula.value) {
+        alert("Preencha nome e matrícula.");
+        return;
+    }
+    // gera número único do aluno
+    alunoID = "ALUNO-" + Math.floor(Math.random()*900000 + 100000);
+    document.getElementById("alunoID").innerText = alunoID;
+
+    logs.push("Início: " + new Date().toLocaleString());
+    sorteadas = shuffle([...questoes]);
+    inicio.style.display = "none";
+    avaliacao.style.display = "block";
+    carregar();
+}
+
+// 📄 Questão
+function carregar() {
+    question.innerText = sorteadas[index];
+    num.innerText = index + 1;
+    document.getElementById("alunoID").innerText = alunoID;
+    tempo = 240;
+    clearInterval(timer);
+    timer = setInterval(() => {
+        tempo--;
+        document.getElementById("timer").innerText = tempo;
+        if (tempo <= 0) proxima();
+    }, 1000);
+}
+
+// 🍔 Hambúrgueres
+function hamburgers() {
+    for (let i = 0; i < 6; i++) {
+        let h = document.createElement("div");
+        h.className = "hamburger";
+        h.innerText = "🌍🚛🚆✈️🚢📦";
+        h.style.left = Math.random() * 90 + "%";
+        document.body.appendChild(h);
+        setTimeout(() => h.remove(), 1500);
+    }
+}
+
+// ➡️ Próxima
+function proxima() {
+    hamburgers();
+    clearInterval(timer);
+    index++;
+    if (index < sorteadas.length) carregar();
+    else finalizar();
+}
+
+// 🚨 Troca de aba
+document.addEventListener("visibilitychange", () => {
+    if (document.hidden) {
+        logs.push("Saída da aba: " + new Date().toLocaleString());
+        index = 0;
+        sorteadas = shuffle([...questoes]);
+        carregar();
+    }
+});
+
+// 🏁 Final
+function finalizar() {
+    clearInterval(timer);
+    avaliacao.style.display = "none";
+    final.style.display = "block";
+
+    final.innerHTML = `
+        <h2>Avaliação Encerrada</h2>
+        <p><strong>Aluno:</strong> ${nome.value}</p>
+        <p><strong>Matrícula:</strong> ${matricula.value}</p>
+        <p><strong>ID do Aluno:</strong> ${alunoID}</p>
+        <p><strong>Registros de acesso:</strong><br>${logs.join("<br>")}</p>
+        <p><strong>JEFINHO RECEBE O RELATÓRIO DE TODAS AS SUAS SAÍDAS DURANTE A ATIVIDADE</strong></p>
+    `;
+}
+</script>
+
+</body>
+</html>
+
+
